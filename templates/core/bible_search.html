@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Buscar na Bíblia | IBR Canaã{% endblock %}{% block body_class %}member-body bible-body{% endblock %}
+{% block content %}
+<header class="member-nav portal-nav bible-nav"><a class="brand" href="{% url 'member_portal' %}"><img src="{% static 'logo.png' %}" alt="IBR Canaã"><span><small>MINHA JORNADA</small><strong>Buscar na Bíblia</strong></span></a><div class="portal-nav-actions"><a href="{% url 'bible_reader' %}">← Voltar à leitura</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline-light">Sair</button></form></div></header>
+<main class="bible-shell">
+  <form method="get" class="bible-selector" role="search"><label style="flex:1"><span>Palavra ou referência</span><input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="amor, Rm 8:28, 1 Co 13" autofocus></label><button class="button button-gold" type="submit">Buscar</button></form>
+  <article class="bible-reader-card">
+    {% if not query %}<div class="bible-unavailable"><h3>O que você procura?</h3><p>Digite uma palavra (ex.: <em>esperança</em>) ou uma referência (ex.: <em>Rm 8:28</em>, <em>Salmos 23</em>).</p></div>
+    {% elif results %}<header class="chapter-header"><div><span>{{ results|length }} resultado{{ results|length|pluralize }}</span><h2>“{{ query }}”</h2></div></header>
+    <div class="verses">{% for item in results %}<div class="verse"><p><a href="{% url 'bible_reader' %}?livro={{ item.book }}&capitulo={{ item.chapter }}#v{{ item.verse }}"><strong>{{ item.reference }}</strong></a> — {{ item.text|striptags }}</p></div>{% endfor %}</div>
+    {% else %}<div class="bible-unavailable"><h3>Nada encontrado</h3><p>Nenhum versículo com “{{ query }}”. Use palavras com ao menos 3 letras ou tente outra referência.</p></div>{% endif %}
+    <footer class="chapter-footer"><span>{{ translation.name }} ({{ translation.abbr }})</span><span>{{ translation.note }}</span></footer>
+  </article>
+</main>
+{% endblock %}

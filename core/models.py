@@ -484,6 +484,34 @@ class BibleFavorite(models.Model):
         constraints = [models.UniqueConstraint(fields=['user', 'reference'], name='unique_bible_favorite_reference')]
 
 
+class BibleVerse(models.Model):
+    book = models.CharField('livro', max_length=30)
+    chapter = models.PositiveSmallIntegerField('capítulo')
+    verse = models.PositiveSmallIntegerField('versículo')
+    text = models.TextField('texto')
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'versículo'
+        verbose_name_plural = 'versículos'
+        constraints = [models.UniqueConstraint(fields=['book', 'chapter', 'verse'], name='unique_bible_verse')]
+
+    def __str__(self):
+        return f'{self.book} {self.chapter}:{self.verse}'
+
+
+class BibleReadingProgress(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bible_reading_progress')
+    day = models.PositiveSmallIntegerField('dia do plano')
+    completed_at = models.DateTimeField('concluído em', auto_now_add=True)
+
+    class Meta:
+        ordering = ['day']
+        verbose_name = 'leitura concluída'
+        verbose_name_plural = 'leituras concluídas'
+        constraints = [models.UniqueConstraint(fields=['user', 'day'], name='unique_reading_progress_day')]
+
+
 class Course(models.Model):
     title = models.CharField('título', max_length=160)
     description = models.TextField('descrição', max_length=2000)

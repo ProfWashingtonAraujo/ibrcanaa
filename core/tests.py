@@ -15,7 +15,7 @@ from cloudinary.exceptions import AuthorizationRequired
 from pypdf import PdfReader
 
 from .bible import DAILY_VERSES, get_daily_verse
-from .models import AccessProfile, BibleFavorite, BibleNote, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry, Transaction
+from .models import AccessProfile, BibleFavorite, BibleNote, BibleVerse, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry, Transaction
 from tesouraria.models import Category, Kind, Movement, Status
 
 # Estas classes testam autorização, não o limite de login. O backend do django-axes exige
@@ -1094,14 +1094,8 @@ class AccessTests(TestCase):
         self.assertFalse(Movement.objects.exists())
         self.assertEqual(Transaction.objects.count(), 0)
 
-    @patch('core.views.fetch_chapter')
-    def test_member_can_read_bible_and_save_private_note(self, fetch_chapter):
-        fetch_chapter.return_value = {
-            'reference': 'João 3',
-            'translation_name': 'João Ferreira de Almeida',
-            'translation_note': 'Public Domain',
-            'verses': [{'verse': 16, 'text': 'Porque Deus amou o mundo.'}],
-        }
+    def test_member_can_read_bible_and_save_private_note(self):
+        BibleVerse.objects.create(book='joao', chapter=3, verse=16, text='Porque Deus amou o mundo.')
         self.client.login(username='member', password='test-pass')
         reader = self.client.get(reverse('bible_reader'), {'livro': 'joao', 'capitulo': 3})
         self.assertEqual(reader.status_code, 200)
@@ -1119,11 +1113,8 @@ class AccessTests(TestCase):
         other_user = User.objects.create_user('other', password='test-pass')
         self.assertFalse(BibleNote.objects.filter(user=other_user).exists())
 
-    @patch('core.views.fetch_chapter')
-    def test_favorite_text_is_loaded_from_server_not_post(self, fetch_chapter):
-        fetch_chapter.return_value = {
-            'verses': [{'verse': 16, 'text': 'Texto bíblico validado.'}],
-        }
+    def test_favorite_text_is_loaded_from_server_not_post(self):
+        BibleVerse.objects.create(book='joao', chapter=3, verse=16, text='Texto bíblico validado.')
         self.client.login(username='member', password='test-pass')
         response = self.client.post(reverse('bible_favorite_toggle'), {
             'book': 'joao',

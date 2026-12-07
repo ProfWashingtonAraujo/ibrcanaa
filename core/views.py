@@ -21,11 +21,12 @@ from django.urls import reverse
 from django.utils import timezone
 from dal import autocomplete
 
-from .bible import BIBLE_BOOKS, fetch_chapter, get_book, get_daily_verse
+from .bible import BIBLE_BOOKS, TRANSLATION, get_book, get_chapter, get_daily_verse, parse_reference, search_text
+from .reading_plan import PLAN_DAYS, day_readings, next_open_day
 from .charts import membership_tenure_chart, reports_chart
 from .forms import BibleNoteForm, BookForm, ChurchAboutPageForm, ChurchHistoryPageForm, ContactLeadForm, CourseEvaluationForm, CourseForm, EventForm, LessonForm, LoginForm, MemberContributionForm, MemberForm, MembershipApplicationForm, MembershipCandidateForm, MinistryForm, UserAccountForm
 from .models import youtube_video_id
-from .models import AccessProfile, BibleFavorite, BibleNote, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry
+from .models import AccessProfile, BibleFavorite, BibleNote, BibleReadingProgress, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry
 from .youtube import home_videos
 from tesouraria.models import Kind, Movement, Status
 from tesouraria.pending import create_portal_contribution
@@ -1224,7 +1225,7 @@ def bible_reader(request):
     except (TypeError, ValueError):
         chapter_number = 1
     chapter_number = min(max(chapter_number, 1), book[2])
-    chapter = fetch_chapter(book[1], chapter_number)
+    chapter = get_chapter(book[0], chapter_number)
     reference = f'{book[1]} {chapter_number}'
     note = BibleNote.objects.filter(user=request.user, reference=reference).first()
     return render(request, 'core/bible_reader.html', {
@@ -1233,6 +1234,7 @@ def bible_reader(request):
         'chapter_number': chapter_number,
         'chapter_numbers': range(1, book[2] + 1),
         'chapter': chapter,
+        'translation': TRANSLATION,
         'previous_chapter': chapter_number - 1 if chapter_number > 1 else None,
         'next_chapter': chapter_number + 1 if chapter_number < book[2] else None,
         'note_form': BibleNoteForm(instance=note),
@@ -1280,7 +1282,7 @@ def bible_favorite_toggle(request):
         return HttpResponseForbidden('Referência inválida.')
     if not book or not 1 <= chapter_number <= book[2] or verse_number < 1:
         return HttpResponseForbidden('Referência inválida.')
-    chapter = fetch_chapter(book[1], chapter_number)
+    chapter = get_chapter(book[0], chapter_number)
     verse = next((item for item in (chapter or {}).get('verses', []) if item['verse'] == verse_number), None)
     if not verse:
         return HttpResponseForbidden('Versículo não encontrado.')
@@ -1293,5 +1295,67 @@ def bible_favorite_toggle(request):
     if not created:
         favorite.delete()
     return redirect(f"{reverse('bible_reader')}?livro={book[0]}&capitulo={chapter_number}#v{verse_number}")
+
+@login_required
+def bible_search(request):
+    query = request.GET.get('q', '').strip()[:100]
+    parsed = parse_reference(query)
+    if parsed:
+        book, chapter_number, verse, _end = parsed
+        anchor = f'#v{verse}' if verse else ''
+        return redirect(f"{reverse('bible_reader')}?livro={book[0]}&capitulo={chapter_number}{anchor}")
+    return render(request, 'core/bible_search.html', {
+        'query': query,
+        'results': search_text(query) if query else [],
+        'translation': TRANSLATION,
+    })
+
+
+def _plan_day_from_request(request, default):
+    try:
+        day = int(request.GET.get('dia', default))
+    except (TypeError, ValueError):
+        return default
+    return min(max(day, 1), PLAN_DAYS)
+
+
+@login_required
+def bible_plan(request):
+    done = set(request.user.bible_reading_progress.values_list('day', flat=True))
+    next_day = next_open_day(done)
+    day = _plan_day_from_request(request, min(next_day, PLAN_DAYS))
+    upcoming = [
+        {'day': number, 'readings': day_readings(number), 'done': number in done}
+        for number in range(day + 1, min(day + 7, PLAN_DAYS) + 1)
+    ]
+    return render(request, 'core/bible_plan.html', {
+        'day': day,
+        'readings': day_readings(day),
+        'is_done': day in done,
+        'previous_day': day - 1 if day > 1 else None,
+        'next_day_link': day + 1 if day < PLAN_DAYS else None,
+        'upcoming': upcoming,
+        'done_count': len(done),
+        'plan_days': PLAN_DAYS,
+        'percent': round(len(done) * 100 / PLAN_DAYS),
+        'finished': next_day > PLAN_DAYS,
+    })
+
+
+@login_required
+@transaction.atomic
+def bible_plan_toggle(request):
+    if request.method != 'POST':
+        return HttpResponseForbidden('Use POST para marcar a leitura.')
+    try:
+        day = int(request.POST.get('day', 0))
+    except (TypeError, ValueError):
+        day = 0
+    if not 1 <= day <= PLAN_DAYS:
+        return HttpResponseForbidden('Dia inválido.')
+    progress, created = BibleReadingProgress.objects.get_or_create(user=request.user, day=day)
+    if not created:
+        progress.delete()
+    return redirect(f"{reverse('bible_plan')}?dia={day}")
 
 # Create your views here.
