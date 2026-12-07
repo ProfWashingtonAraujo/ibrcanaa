@@ -13,6 +13,13 @@
         {% for chapter in item.chapters %}<h3>{{ item.name }} {{ chapter.number }}</h3>
         {% if chapter.verses %}<div class="verses">{% for verse in chapter.verses %}<div class="verse verse-plain" id="l{{ forloop.parentloop.parentloop.counter }}c{{ chapter.number }}v{{ verse.verse }}"><sup>{{ verse.verse }}</sup><p>{{ verse.text|striptags }}</p></div>{% endfor %}</div>
         {% else %}<p class="plan-missing">Este capítulo ainda não está disponível. <a href="{% url 'bible_reader' %}?livro={{ item.book }}&capitulo={{ chapter.number }}">Abrir no leitor</a></p>{% endif %}
+        <details class="plan-note" id="nota-{{ item.book }}-{{ chapter.number }}"{% if chapter.note %} open{% endif %}>
+          <summary>{% if chapter.note %}✎ Minha anotação em {{ item.name }} {{ chapter.number }}{% else %}✎ Anotar sobre {{ item.name }} {{ chapter.number }}{% endif %}</summary>
+          <form method="post" action="{% url 'bible_note_save' %}">{% csrf_token %}<input type="hidden" name="book" value="{{ item.book }}"><input type="hidden" name="chapter" value="{{ chapter.number }}"><input type="hidden" name="day" value="{{ day }}">
+            <textarea name="content" rows="5" maxlength="3000" placeholder="O que este capítulo mostra sobre Deus?&#10;O que ele pede de mim hoje?&#10;Qual versículo vou guardar?">{{ chapter.note }}</textarea>
+            <div class="plan-note-actions"><button class="button button-primary" type="submit">Salvar anotação</button><small>Visível somente para você. Também aparece no leitor da Bíblia.</small></div>
+          </form>
+        </details>
         {% endfor %}
       </section>{% endfor %}
       <div class="plan-actions">
@@ -23,6 +30,7 @@
     </article>
     <aside class="bible-study-side">
       <article class="study-card"><span class="eyebrow">Próximos dias</span><div class="saved-list">{% for item in upcoming %}<a href="?dia={{ item.day }}"><strong>Dia {{ item.day }}{% if item.done %} ✓{% endif %}</strong><span>{% for r in item.readings %}{{ r.label }}{% if not forloop.last %}; {% endif %}{% endfor %}</span></a>{% empty %}<p>Este é o último dia do plano.</p>{% endfor %}</div></article>
+      <article class="study-card"><span class="eyebrow">Roteiro de reflexão</span><ol class="plan-prompts"><li>O que este texto revela sobre Deus?</li><li>O que revela sobre o ser humano?</li><li>Há uma promessa, um mandamento ou um exemplo?</li><li>O que vou colocar em prática hoje?</li><li>Por quem ou pelo quê posso orar a partir desta leitura?</li></ol><small>Use o campo "Anotar" abaixo de cada capítulo.</small></article>
     </aside>
   </div>
 </main>

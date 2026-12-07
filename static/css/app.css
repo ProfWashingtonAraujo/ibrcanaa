@@ -645,3 +645,16 @@ a.person-chip:hover{background:#dbe6fb}
 .plan-actions small{flex-basis:100%;color:#8995a8;font-size:10px}
 .plan-actions small a{color:var(--blue)}
 @media(max-width:650px){.plan-jump{padding:14px 18px}.plan-reading h3{padding:22px 16px 0}.plan-missing{padding-inline:16px}.plan-actions{padding:20px 18px}}
+
+/* Plano: anotações por capítulo */
+.plan-note{margin:8px 38px 22px;border:1px solid var(--line);border-radius:14px;background:#fafbfe}
+.plan-note summary{padding:13px 16px;color:var(--blue);font-size:13px;font-weight:800;cursor:pointer}
+.plan-note[open] summary{border-bottom:1px solid var(--line)}
+.plan-note form{display:grid;gap:12px;padding:16px}
+.plan-note textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font:inherit;font-size:15px;line-height:1.6;resize:vertical}
+.plan-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.plan-note-actions small{color:#8995a8;font-size:11px}
+.plan-prompts{margin:12px 0;padding-left:18px;color:#263551;font-size:13px;line-height:1.6}
+.plan-prompts li{margin-bottom:6px}
+.study-card>small{color:#8995a8;font-size:11px}
+@media(max-width:650px){.plan-note{margin-inline:14px}}

@@ -214,3 +214,36 @@ class PlanReadingTextTests(TestCase):
     def test_missing_chapter_text_is_explained_not_blank(self):
         response = self.client.get(reverse('bible_plan'), {'dia': 2})
         self.assertContains(response, 'ainda não está disponível')
+
+
+@WITHOUT_AXES
+class PlanNotesTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('leitor4', password='test-pass')
+        self.client.login(username='leitor4', password='test-pass')
+        BibleVerse.objects.create(book='genesis', chapter=1, verse=1, text='No princípio criou Deus os céus e a terra.')
+
+    def test_plan_shows_note_box_and_prompts(self):
+        response = self.client.get(reverse('bible_plan'))
+        self.assertContains(response, 'Anotar sobre Gênesis 1')
+        self.assertContains(response, 'Roteiro de reflexão')
+        self.assertContains(response, 'name="day" value="1"')
+
+    def test_note_saved_from_plan_returns_to_plan_and_is_prefilled(self):
+        response = self.client.post(reverse('bible_note_save'), {
+            'book': 'genesis', 'chapter': 1, 'day': 1, 'content': 'Deus é o criador de tudo.',
+        })
+        self.assertRedirects(response, f"{reverse('bible_plan')}?dia=1#nota-genesis-1", fetch_redirect_response=False)
+        page = self.client.get(reverse('bible_plan'), {'dia': 1})
+        self.assertContains(page, 'Deus é o criador de tudo.')
+        self.assertContains(page, 'Minha anotação em Gênesis 1')
+
+    def test_note_from_reader_still_returns_to_reader(self):
+        response = self.client.post(reverse('bible_note_save'), {'book': 'genesis', 'chapter': 1, 'content': 'x'})
+        self.assertRedirects(response, f"{reverse('bible_reader')}?livro=genesis&capitulo=1#anotacao", fetch_redirect_response=False)
+
+    def test_other_users_notes_are_not_shown(self):
+        other = User.objects.create_user('outro2', password='x')
+        from .models import BibleNote
+        BibleNote.objects.create(user=other, reference='Gênesis 1', content='segredo do outro')
+        self.assertNotContains(self.client.get(reverse('bible_plan')), 'segredo do outro')

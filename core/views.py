@@ -1266,6 +1266,12 @@ def bible_note_save(request):
         messages.success(request, 'Anotação salva na sua jornada.')
     else:
         messages.error(request, 'Não foi possível salvar a anotação.')
+    try:
+        plan_day = int(request.POST.get('day', 0))
+    except (TypeError, ValueError):
+        plan_day = 0
+    if 1 <= plan_day <= PLAN_DAYS:
+        return redirect(f"{reverse('bible_plan')}?dia={plan_day}#nota-{book[0]}-{chapter_number}")
     return redirect(f"{reverse('bible_reader')}?livro={book[0]}&capitulo={chapter_number}#anotacao")
 
 
@@ -1325,8 +1331,19 @@ def bible_plan(request):
     next_day = next_open_day(done)
     day = _plan_day_from_request(request, min(next_day, PLAN_DAYS))
     readings = day_readings(day)
+    book_names = {slug: name for slug, name, _count in BIBLE_BOOKS}
+    notes = {
+        note.reference: note.content
+        for note in BibleNote.objects.filter(
+            user=request.user,
+            reference__in=[f"{book_names[item['book']]} {number}" for item in readings
+                           for number in range(item['start'], item['end'] + 1)],
+        )
+    }
     for item in readings:
         item['chapters'] = get_passage(item['book'], item['start'], item['end'])
+        for chapter in item['chapters']:
+            chapter['note'] = notes.get(f"{item['name']} {chapter['number']}", '')
     upcoming = [
         {'day': number, 'readings': day_readings(number), 'done': number in done}
         for number in range(day + 1, min(day + 7, PLAN_DAYS) + 1)
