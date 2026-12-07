@@ -72,12 +72,15 @@
         {% if plan_finished %}
         <p class="pt-plan-read">Você concluiu o plano. Que a Palavra continue guiando seus passos.</p>
         {% else %}
-        <p class="pt-plan-day">Dia {{ plan_day }} de 365</p>
+        <p class="pt-plan-day">{% if plan_church_day %}Leitura de hoje da igreja, dia {{ plan_day }} de 365{% else %}Dia {{ plan_day }} de 365{% endif %}</p>
         <p class="pt-plan-read">{% for item in plan_readings %}{{ item.label }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
         {% endif %}
         <div class="pt-progress" role="progressbar" aria-valuemin="0" aria-valuemax="365" aria-valuenow="{{ plan_done_count }}" aria-label="Dias lidos"><span style="width:{{ plan_percent }}%"></span></div>
         <p class="pt-plan-meta">{{ plan_done_count }} {{ plan_done_count|pluralize:"dia lido,dias lidos" }}</p>
-        <a class="button button-primary" href="{% url 'bible_plan' %}">{% if plan_done_count %}Continuar a leitura{% else %}Começar a leitura{% endif %}</a>
+        {% if not plan_finished %}<p class="pt-plan-community">{% if plan_today_done and plan_church_day %}<b class="pt-done">Você leu o dia de hoje.</b> {% endif %}{% if plan_readers == 0 %}Seja o primeiro a ler este dia.{% elif plan_readers == 1 %}1 irmão já leu este dia.{% else %}{{ plan_readers }} irmãos já leram este dia.{% endif %}</p>{% endif %}
+        {% if plan_start_future %}<p class="pt-plan-community">A leitura da igreja começa em {{ plan_start_future|date:"d/m/Y" }}.</p>{% endif %}
+        {% if plan_behind %}<p class="pt-plan-community pt-behind">Você tem {{ plan_behind }} dia{{ plan_behind|pluralize }} para colocar em dia. <a href="{% url 'bible_plan' %}?dia={{ plan_first_behind }}">Ir para o dia {{ plan_first_behind }}</a></p>{% endif %}
+        <a class="button button-primary" href="{% url 'bible_plan' %}">{% if plan_today_done and plan_church_day %}Rever a leitura de hoje{% elif plan_done_count %}Continuar a leitura{% else %}Começar a leitura{% endif %}</a>
       </section>
     </aside>
 

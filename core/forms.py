@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import AccessProfile, BibleNote, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, Member, MembershipApplication, Ministry, PastorWord, spotify_embed_path
+from .models import AccessProfile, BibleNote, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, Member, MembershipApplication, Ministry, PastorWord, ReadingPlanSettings, spotify_embed_path
 
 
 class CrispyFormMixin:
@@ -604,6 +604,15 @@ class PastorWordForm(CrispyFormMixin, forms.ModelForm):
             'published_on': 'A mensagem mais recente, com data até hoje, é a que aparece no portal.',
             'verse_reference': 'Opcional. Ex.: Salmos 23:1',
         }
+
+
+class ReadingPlanSettingsForm(CrispyFormMixin, forms.ModelForm):
+    full_width_fields = {'start_date'}
+
+    class Meta:
+        model = ReadingPlanSettings
+        fields = ['start_date']
+        widgets = {'start_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 
 
 class BibleNoteForm(forms.ModelForm):

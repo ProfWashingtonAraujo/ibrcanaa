@@ -500,6 +500,18 @@ class PastorWord(models.Model):
     def __str__(self):
         return self.title or f'Palavra de {self.published_on:%d/%m/%Y}'
 
+    STALE_AFTER_DAYS = 10
+
+    @classmethod
+    def staleness(cls, today=None):
+        """Dias desde a última mensagem publicada; (True, None) quando nunca houve. `needs_update` indica aviso."""
+        today = today or timezone.localdate()
+        latest = cls.current(today)
+        if latest is None:
+            return {'needs_update': True, 'days': None}
+        days = (today - latest.published_on).days
+        return {'needs_update': days > cls.STALE_AFTER_DAYS, 'days': days}
+
     @classmethod
     def current(cls, today=None):
         """A mensagem mais recente já publicada (data de publicação até hoje)."""
@@ -532,6 +544,35 @@ class BibleReadingProgress(models.Model):
         verbose_name = 'leitura concluída'
         verbose_name_plural = 'leituras concluídas'
         constraints = [models.UniqueConstraint(fields=['user', 'day'], name='unique_reading_progress_day')]
+
+
+class ReadingPlanSettings(models.Model):
+    """Data de início do plano de 1 ano para a igreja toda. Sem data, cada membro segue no próprio ritmo."""
+    site_key = models.CharField(max_length=20, unique=True, default='plan', editable=False)
+    start_date = models.DateField(
+        'início do plano da igreja', null=True, blank=True,
+        help_text='Deixe em branco para cada membro seguir no próprio ritmo.',
+    )
+
+    class Meta:
+        verbose_name = 'configuração do plano de leitura'
+        verbose_name_plural = 'configurações do plano de leitura'
+
+    def __str__(self):
+        return 'Plano de leitura da igreja'
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(site_key='plan')[0]
+
+    def church_day(self, today=None):
+        """Dia (1 a 365) que a igreja lê hoje, ou None sem data, antes do início ou depois do fim."""
+        from .reading_plan import PLAN_DAYS
+
+        if not self.start_date:
+            return None
+        day = ((today or timezone.localdate()) - self.start_date).days + 1
+        return day if 1 <= day <= PLAN_DAYS else None
 
 
 class Course(models.Model):

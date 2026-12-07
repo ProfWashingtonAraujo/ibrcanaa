@@ -24,6 +24,7 @@
 </article>
 <article class="panel ministry-admin-panel">
   <div class="members-panel-heading"><div><span class="eyebrow">Portal do membro</span><h2>Palavra do Pastor</h2><p>A mensagem mais recente, com data até hoje, aparece no topo do portal.</p></div><a class="button button-primary" href="{% url 'pastor_word_create' %}">Nova palavra</a></div>
+  {% if word_status.needs_update %}<p class="attention-note" role="status">{% if word_status.days is None %}Ainda não há nenhuma mensagem publicada. Os membros veem um convite vazio no portal.{% else %}A última mensagem foi publicada há {{ word_status.days }} dias. Publique uma nova para manter o portal vivo.{% endif %}</p>{% endif %}
   <div class="ministry-admin-grid bookstore-admin-grid">{% for word in pastor_words %}
     <article>
       <div class="ministry-admin-card-head"><span class="ministry-admin-initial">P</span>{% if word == current_pastor_word %}<span class="tag tag-active">No portal agora</span>{% else %}<span class="tag tag-inactive">{% if word.published_on > today_date %}Agendada{% else %}Anterior{% endif %}</span>{% endif %}</div>
@@ -32,6 +33,16 @@
       <div class="ministry-admin-card-foot"><span><strong>{{ word.published_on|date:"d/m/Y" }}</strong></span><div><a href="{% url 'pastor_word_edit' word.pk %}">Editar</a><form method="post" action="{% url 'pastor_word_delete' word.pk %}" onsubmit="return confirm('Excluir esta palavra do Pastor?')" style="display:inline">{% csrf_token %}<button type="submit" class="link-button">Excluir</button></form></div></div>
     </article>{% empty %}
     <article><h3>Nenhuma mensagem ainda</h3><p>Publique a primeira palavra do Pastor para que os membros a vejam ao abrir o portal.</p></article>{% endfor %}
+  </div>
+</article>
+<article class="panel ministry-admin-panel">
+  <div class="members-panel-heading"><div><span class="eyebrow">Portal do membro</span><h2>Plano de leitura da igreja</h2><p>Com uma data de início, toda a igreja lê o mesmo dia e o portal mostra quantos irmãos já leram. Sem data, cada membro segue no próprio ritmo.</p></div><a class="button button-primary" href="{% url 'reading_plan_settings' %}">{% if plan_settings.start_date %}Alterar data{% else %}Definir data de início{% endif %}</a></div>
+  <div class="ministry-admin-grid bookstore-admin-grid">
+    <article>
+      <div class="ministry-admin-card-head"><span class="ministry-admin-initial">B</span><span class="tag {% if plan_church_day %}tag-active{% else %}tag-inactive{% endif %}">{% if plan_church_day %}Em andamento{% elif plan_settings.start_date and plan_settings.start_date > today_date %}Agendado{% elif plan_settings.start_date %}Encerrado{% else %}Ritmo individual{% endif %}</span></div>
+      <h3>{% if plan_settings.start_date %}Início em {{ plan_settings.start_date|date:"d/m/Y" }}{% else %}Sem data de início{% endif %}</h3>
+      <p>{% if plan_church_day %}Hoje a igreja lê o dia {{ plan_church_day }} de 365. {{ plan_readers_today }} {% if plan_readers_today == 1 %}irmão já leu{% else %}irmãos já leram{% endif %} este dia.{% else %}Os membros veem o plano a partir do primeiro dia não lido.{% endif %}</p>
+    </article>
   </div>
 </article>
 {% endblock %}

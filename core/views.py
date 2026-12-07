@@ -23,11 +23,11 @@ from dal import autocomplete
 
 from .bible import BIBLE_BOOKS, TRANSLATION, get_book, get_chapter, get_daily_verse, get_passage, parse_reference, search_text
 from .portal import SERVICE_SCHEDULE, birthdays, week_program
-from .reading_plan import PLAN_DAYS, day_readings, next_open_day
+from .reading_plan import PLAN_DAYS, day_readings, next_open_day, readers_count, standing
 from .charts import membership_tenure_chart, reports_chart
-from .forms import BibleNoteForm, BookForm, ChurchAboutPageForm, ChurchHistoryPageForm, ContactLeadForm, CourseEvaluationForm, CourseForm, EventForm, LessonForm, LoginForm, MemberForm, MembershipApplicationForm, MembershipCandidateForm, MinistryForm, PastorWordForm, UserAccountForm
+from .forms import BibleNoteForm, BookForm, ChurchAboutPageForm, ChurchHistoryPageForm, ContactLeadForm, CourseEvaluationForm, CourseForm, EventForm, LessonForm, LoginForm, MemberForm, MembershipApplicationForm, MembershipCandidateForm, MinistryForm, PastorWordForm, ReadingPlanSettingsForm, UserAccountForm
 from .models import youtube_video_id
-from .models import AccessProfile, BibleFavorite, BibleNote, BibleReadingProgress, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry, PastorWord
+from .models import AccessProfile, BibleFavorite, BibleNote, BibleReadingProgress, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry, PastorWord, ReadingPlanSettings
 from .youtube import home_videos
 from tesouraria.models import Kind, Movement, Status
 from tesouraria.permissions import landing_url
@@ -189,6 +189,7 @@ def church_history(request):
 
 @staff_required
 def institutional_content(request):
+    plan_settings = ReadingPlanSettings.load()
     about_page, _ = ChurchAboutPage.objects.get_or_create(site_key='about')
     history_page, _ = ChurchHistoryPage.objects.get_or_create(site_key='history')
     return render(request, 'core/institutional_content.html', {
@@ -197,6 +198,25 @@ def institutional_content(request):
         'pastor_words': PastorWord.objects.all()[:6],
         'current_pastor_word': PastorWord.current(),
         'today_date': timezone.localdate(),
+        'word_status': PastorWord.staleness(),
+        'plan_settings': plan_settings,
+        'plan_church_day': plan_settings.church_day(),
+        'plan_readers_today': readers_count(plan_settings.church_day()) if plan_settings.church_day() else 0,
+    })
+
+
+@staff_required
+def reading_plan_settings(request):
+    instance = ReadingPlanSettings.load()
+    form = ReadingPlanSettingsForm(request.POST or None, instance=instance)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Plano de leitura da igreja atualizado.')
+        return redirect('institutional_content')
+    return render(request, 'core/entity_form.html', {
+        'form': form,
+        'title': 'Plano de leitura da igreja',
+        'back_url': 'institutional_content',
     })
 
 
@@ -395,6 +415,7 @@ def dashboard(request):
     context['recent_members'] = Member.objects.prefetch_related('ministries')[:5]
     context['membership_chart'] = membership_tenure_chart(Member.objects.all())
     pending = ContactLead.objects.filter(contacted=False)
+    context['pastor_word_status'] = PastorWord.staleness()
     context['pending_contacts_count'] = pending.count()
     context['pending_contacts'] = [
         {'lead': lead, 'whatsapp_url': _whatsapp_url(lead.whatsapp)} for lead in pending.order_by('created_at')[:5]
@@ -1205,7 +1226,10 @@ def member_portal(request):
     hour = timezone.localtime().hour
     greeting = 'Bom dia' if hour < 12 else 'Boa tarde' if hour < 18 else 'Boa noite'
     done_days = set(request.user.bible_reading_progress.values_list('day', flat=True))
-    plan_day = min(next_open_day(done_days), PLAN_DAYS)
+    plan = ReadingPlanSettings.load()
+    church_day = plan.church_day(today)
+    plan_day = church_day or min(next_open_day(done_days), PLAN_DAYS)
+    plan_standing = standing(done_days, church_day)
     own_birthday = member.birth_date and (member.birth_date.month, member.birth_date.day) == (today.month, today.day)
 
     # Só as contribuições do próprio membro (já registradas pela Tesouraria), nunca as de outros.
@@ -1226,6 +1250,12 @@ def member_portal(request):
         'plan_done_count': len(done_days),
         'plan_percent': round(len(done_days) * 100 / PLAN_DAYS),
         'plan_finished': len(done_days) >= PLAN_DAYS,
+        'plan_church_day': church_day,
+        'plan_readers': readers_count(plan_day),
+        'plan_today_done': plan_day in done_days,
+        'plan_behind': plan_standing['behind_count'],
+        'plan_first_behind': plan_standing['first_behind'],
+        'plan_start_future': plan.start_date if plan.start_date and plan.start_date > today else None,
         'contributions': contributions[:5],
         'contribution_total': contribution_total,
     })
@@ -1341,9 +1371,12 @@ def _plan_day_from_request(request, default):
 
 @login_required
 def bible_plan(request):
+    today = timezone.localdate()
+    plan = ReadingPlanSettings.load()
+    church_day = plan.church_day(today)
     done = set(request.user.bible_reading_progress.values_list('day', flat=True))
     next_day = next_open_day(done)
-    day = _plan_day_from_request(request, min(next_day, PLAN_DAYS))
+    day = _plan_day_from_request(request, church_day or min(next_day, PLAN_DAYS))
     readings = day_readings(day)
     book_names = {slug: name for slug, name, _count in BIBLE_BOOKS}
     notes = {
@@ -1374,6 +1407,11 @@ def bible_plan(request):
         'plan_days': PLAN_DAYS,
         'percent': round(len(done) * 100 / PLAN_DAYS),
         'finished': next_day > PLAN_DAYS,
+        'church_day': church_day,
+        'is_church_day': church_day == day,
+        'church_plan_start': plan.start_date if plan.start_date and plan.start_date > today else None,
+        'readers': readers_count(day),
+        **standing(done, church_day),
     })
 
 

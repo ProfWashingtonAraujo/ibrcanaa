@@ -58,7 +58,7 @@ def build_admin_nav(request):
     ]
     agenda = [
         _item('Eventos', 'events', 'events', {'events', 'event_create', 'event_edit'}),
-        _item('Conteúdo do site', 'content', 'institutional_content', {'institutional_content', 'church_about_edit', 'church_history_edit', 'pastor_word_create', 'pastor_word_edit', 'pastor_word_delete'}),
+        _item('Conteúdo do site', 'content', 'institutional_content', {'institutional_content', 'church_about_edit', 'church_history_edit', 'pastor_word_create', 'pastor_word_edit', 'pastor_word_delete', 'reading_plan_settings'}),
     ]
     management = [
         _item('Relatórios', 'reports', 'reports', {'reports'}),

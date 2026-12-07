@@ -20,6 +20,12 @@
       {% if pending_contacts_count > 5 %}<p class="week-more">Mostrando as 5 mais antigas de {{ pending_contacts_count }}.</p>{% endif %}
     </div>
   </article>
+  {% if pastor_word_status.needs_update %}
+  <article class="panel week-panel">
+    <div class="panel-heading"><div><h2>Palavra do Pastor</h2><p class="panel-sub">{% if pastor_word_status.days is None %}Nenhuma mensagem publicada{% else %}Última mensagem há {{ pastor_word_status.days }} dias{% endif %}</p></div><a href="{% url 'pastor_word_create' %}">Publicar nova</a></div>
+    <p class="empty">Os membros veem esta mensagem no topo do portal. Publique uma nova para manter a página viva.</p>
+  </article>
+  {% endif %}
   {% if applications_review_count is not None %}
   <article class="panel week-panel">
     <div class="panel-heading"><div><h2>Candidaturas em avaliação</h2><p class="panel-sub">{% if applications_review_count %}{{ applications_review_count }} aguardando o pastor{% else %}Nada pendente{% endif %}</p></div><a href="{% url 'membership_applications' %}">Ver todas</a></div>

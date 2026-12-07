@@ -43,3 +43,19 @@ def next_open_day(done_days):
     """Primeiro dia ainda não concluído (PLAN_DAYS + 1 quando tudo foi lido)."""
     done = set(done_days)
     return next((day for day in range(1, PLAN_DAYS + 1) if day not in done), PLAN_DAYS + 1)
+
+
+def standing(done_days, church_day):
+    """Quantos dias anteriores ao da igreja o membro ainda não leu e qual é o primeiro deles."""
+    if not church_day:
+        return {'behind_count': 0, 'first_behind': None}
+    done = set(done_days)
+    behind = [day for day in range(1, church_day) if day not in done]
+    return {'behind_count': len(behind), 'first_behind': behind[0] if behind else None}
+
+
+def readers_count(day):
+    """Quantos membros já marcaram o dia como lido. Número agregado, sem nomes."""
+    from .models import BibleReadingProgress
+
+    return BibleReadingProgress.objects.filter(day=day).count()

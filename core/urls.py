@@ -41,6 +41,7 @@ urlpatterns = [
     path('admin/conteudo/palavra-do-pastor/nova/', views.pastor_word_form, name='pastor_word_create'),
     path('admin/conteudo/palavra-do-pastor/<int:pk>/editar/', views.pastor_word_form, name='pastor_word_edit'),
     path('admin/conteudo/palavra-do-pastor/<int:pk>/excluir/', views.pastor_word_delete, name='pastor_word_delete'),
+    path('admin/conteudo/plano-de-leitura/', views.reading_plan_settings, name='reading_plan_settings'),
     path('admin/livraria/', views.books, name='books'),
     path('admin/livraria/novo/', views.book_form, name='book_create'),
     path('admin/livraria/<int:pk>/editar/', views.book_form, name='book_edit'),

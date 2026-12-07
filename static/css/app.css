@@ -764,3 +764,11 @@ a.person-chip:hover{background:#dbe6fb}
 .pt-qr .pt-qr-thumb img{position:absolute;left:-48px;top:-175px;width:184px;max-width:none;height:auto;border-radius:0}
 
 .pt-stage>.member-nav{margin-bottom:18px}
+
+/* Plano em comunidade e aviso da Palavra do Pastor */
+.bible-heading .plan-community{margin:8px 0 0;color:#bdc7d8;font-size:14px}
+.bible-heading .plan-community a{color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.pt-plan-community{margin:0 0 12px;color:#3c4a63;font-size:14px;line-height:1.5}
+.pt-plan-community a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.pt-done{color:#17703a}
+.attention-note{margin:0 0 16px;padding:12px 16px;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;background:#fdf6e3;color:#5c4510;font-size:14px;line-height:1.5}
