@@ -1074,23 +1074,23 @@ class AccessTests(TestCase):
         response = self.client.get(reverse('member_portal'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Olá, Membro.')
+        self.assertContains(response, ', Membro.')
         self.assertContains(response, 'R$ 150,00')
         self.assertContains(response, 'Tempo de convertido')
         self.assertContains(response, 'Tempo de igreja')
         self.assertContains(response, '20/01/2007')
         self.assertNotContains(response, 'Minha frequência')
         self.assertContains(response, 'tesouraria_001.png')
-        self.assertContains(response, 'Contribua também pelo QR Code')
+        self.assertContains(response, 'Contribua pelo QR Code')
+        self.assertContains(response, 'Minhas contribuições')
 
-    def test_invalid_member_contribution_is_not_recorded(self):
+    def test_member_can_no_longer_register_contributions_from_portal(self):
         self.client.login(username='member', password='test-pass')
-        response = self.client.post(reverse('member_portal'), {
-            'category': 'Ofertas',
-            'amount': '0',
-        })
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Certifique-se que este valor seja maior ou igual a 1.00')
+        page = self.client.get(reverse('member_portal'))
+        self.assertNotContains(page, 'Registrar contribuição')
+        self.assertNotContains(page, 'giving-form')
+        response = self.client.post(reverse('member_portal'), {'category': 'Ofertas', 'amount': '50'})
+        self.assertEqual(response.status_code, 405)
         self.assertFalse(Movement.objects.exists())
         self.assertEqual(Transaction.objects.count(), 0)
 

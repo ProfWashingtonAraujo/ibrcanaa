@@ -22,4 +22,16 @@
     </article>
   </div>
 </article>
+<article class="panel ministry-admin-panel">
+  <div class="members-panel-heading"><div><span class="eyebrow">Portal do membro</span><h2>Palavra do Pastor</h2><p>A mensagem mais recente, com data até hoje, aparece no topo do portal.</p></div><a class="button button-primary" href="{% url 'pastor_word_create' %}">Nova palavra</a></div>
+  <div class="ministry-admin-grid bookstore-admin-grid">{% for word in pastor_words %}
+    <article>
+      <div class="ministry-admin-card-head"><span class="ministry-admin-initial">P</span>{% if word == current_pastor_word %}<span class="tag tag-active">No portal agora</span>{% else %}<span class="tag tag-inactive">{% if word.published_on > today_date %}Agendada{% else %}Anterior{% endif %}</span>{% endif %}</div>
+      <h3>{{ word.title|default:"Sem título" }}</h3>
+      <p>{{ word.text|truncatechars:160 }}</p>
+      <div class="ministry-admin-card-foot"><span><strong>{{ word.published_on|date:"d/m/Y" }}</strong></span><div><a href="{% url 'pastor_word_edit' word.pk %}">Editar</a><form method="post" action="{% url 'pastor_word_delete' word.pk %}" onsubmit="return confirm('Excluir esta palavra do Pastor?')" style="display:inline">{% csrf_token %}<button type="submit" class="link-button">Excluir</button></form></div></div>
+    </article>{% empty %}
+    <article><h3>Nenhuma mensagem ainda</h3><p>Publique a primeira palavra do Pastor para que os membros a vejam ao abrir o portal.</p></article>{% endfor %}
+  </div>
+</article>
 {% endblock %}

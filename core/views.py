@@ -16,22 +16,21 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 from django.urls import reverse
 from django.utils import timezone
 from dal import autocomplete
 
 from .bible import BIBLE_BOOKS, TRANSLATION, get_book, get_chapter, get_daily_verse, get_passage, parse_reference, search_text
+from .portal import SERVICE_SCHEDULE, birthdays, week_program
 from .reading_plan import PLAN_DAYS, day_readings, next_open_day
 from .charts import membership_tenure_chart, reports_chart
-from .forms import BibleNoteForm, BookForm, ChurchAboutPageForm, ChurchHistoryPageForm, ContactLeadForm, CourseEvaluationForm, CourseForm, EventForm, LessonForm, LoginForm, MemberContributionForm, MemberForm, MembershipApplicationForm, MembershipCandidateForm, MinistryForm, UserAccountForm
+from .forms import BibleNoteForm, BookForm, ChurchAboutPageForm, ChurchHistoryPageForm, ContactLeadForm, CourseEvaluationForm, CourseForm, EventForm, LessonForm, LoginForm, MemberForm, MembershipApplicationForm, MembershipCandidateForm, MinistryForm, PastorWordForm, UserAccountForm
 from .models import youtube_video_id
-from .models import AccessProfile, BibleFavorite, BibleNote, BibleReadingProgress, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry
+from .models import AccessProfile, BibleFavorite, BibleNote, BibleReadingProgress, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, LessonProgress, Member, MembershipApplication, Ministry, PastorWord
 from .youtube import home_videos
 from tesouraria.models import Kind, Movement, Status
-from tesouraria.pending import create_portal_contribution
 from tesouraria.permissions import landing_url
-from tesouraria.rules import TreasuryError
 from .permissions import (
     can_manage_users,
     is_panel_user,
@@ -57,15 +56,6 @@ YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ibrcanaa'
 
 # Programação semanal exibida na tábua de horários e na seção de visita.
 # `weekday` segue date.weekday(): segunda = 0 ... domingo = 6.
-SERVICE_SCHEDULE = [
-    {'weekday': 6, 'day': 'Domingo', 'short': 'Dom', 'name': 'EBD', 'time': '9h'},
-    {'weekday': 6, 'day': 'Domingo', 'short': 'Dom', 'name': 'Culto', 'time': '18h'},
-    {'weekday': 2, 'day': 'Quarta-feira', 'short': 'Qua', 'name': 'Culto de oração', 'time': '19h'},
-    {'weekday': 4, 'day': 'Sexta-feira', 'short': 'Sex', 'name': 'EBEC', 'time': '19h'},
-    {'weekday': 5, 'day': 'Sábado', 'short': 'Sáb', 'name': 'Mocidade', 'time': '19h'},
-]
-
-
 PUBLIC_HOME_FALLBACKS = {
     'church_about_page': {
         'eyebrow': 'Nossa igreja',
@@ -204,7 +194,35 @@ def institutional_content(request):
     return render(request, 'core/institutional_content.html', {
         'about_page': about_page,
         'history_page': history_page,
+        'pastor_words': PastorWord.objects.all()[:6],
+        'current_pastor_word': PastorWord.current(),
+        'today_date': timezone.localdate(),
     })
+
+
+@staff_required
+def pastor_word_form(request, pk=None):
+    instance = get_object_or_404(PastorWord, pk=pk) if pk else None
+    form = PastorWordForm(request.POST or None, instance=instance)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Palavra do Pastor salva com sucesso.')
+        return redirect('institutional_content')
+    return render(request, 'core/entity_form.html', {
+        'form': form,
+        'title': 'Editar palavra do Pastor' if instance else 'Nova palavra do Pastor',
+        'back_url': 'institutional_content',
+    })
+
+
+@staff_required
+def pastor_word_delete(request, pk):
+    word = get_object_or_404(PastorWord, pk=pk)
+    if request.method != 'POST':
+        return HttpResponseForbidden('Use POST para excluir.')
+    word.delete()
+    messages.success(request, 'Palavra do Pastor excluída.')
+    return redirect('institutional_content')
 
 
 @staff_required
@@ -1174,7 +1192,7 @@ def user_account_delete(request, pk):
 
 
 @login_required
-@transaction.atomic
+@require_http_methods(['GET', 'HEAD'])
 def member_portal(request):
     try:
         member = request.user.member_profile
@@ -1182,38 +1200,34 @@ def member_portal(request):
         if is_panel_user(request.user):
             return redirect('dashboard')
         return HttpResponseForbidden('Este usuário não possui perfil de membro.')
-    contribution_form = MemberContributionForm(request.POST or None)
-    if request.method == 'POST' and contribution_form.is_valid():
-        try:
-            # A declaração entra na fila "A confirmar" da Tesouraria; não mexe em saldo.
-            create_portal_contribution(
-                member,
-                contribution_form.cleaned_data['category'],
-                contribution_form.cleaned_data['amount'],
-                contribution_form.cleaned_data['note'],
-            )
-        except TreasuryError as error:
-            contribution_form.add_error(None, str(error))
-        else:
-            messages.success(request, 'Contribuição registrada. Ela aparece como aguardando confirmação até a Tesouraria conferir. Obrigado!')
-            return redirect('member_portal')
 
-    # Só as contribuições do próprio membro, nunca as de outros.
+    today = timezone.localdate()
+    hour = timezone.localtime().hour
+    greeting = 'Bom dia' if hour < 12 else 'Boa tarde' if hour < 18 else 'Boa noite'
+    done_days = set(request.user.bible_reading_progress.values_list('day', flat=True))
+    plan_day = min(next_open_day(done_days), PLAN_DAYS)
+    own_birthday = member.birth_date and (member.birth_date.month, member.birth_date.day) == (today.month, today.day)
+
+    # Só as contribuições do próprio membro (já registradas pela Tesouraria), nunca as de outros.
     contributions = Movement.objects.live().filter(member=member, kind=Kind.INCOME).select_related('category')
-    confirmed = contributions.filter(status=Status.CONFIRMED)
-    upcoming = Event.objects.filter(starts_at__gte=timezone.now())[:4]
-    contribution_total = confirmed.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-    first_name = member.name.split()[0]
+    contribution_total = contributions.filter(status=Status.CONFIRMED).aggregate(total=Sum('amount'))['total'] or Decimal('0')
+
     return render(request, 'core/member_portal.html', {
         'member': member,
-        'first_name': first_name,
+        'first_name': member.name.split()[0],
+        'greeting': greeting,
+        'today': today,
+        'own_birthday': own_birthday,
+        'pastor_word': PastorWord.current(today),
+        'week': week_program(today),
+        'birthdays': birthdays(today),
+        'plan_day': plan_day,
+        'plan_readings': day_readings(plan_day),
+        'plan_done_count': len(done_days),
+        'plan_percent': round(len(done_days) * 100 / PLAN_DAYS),
+        'plan_finished': len(done_days) >= PLAN_DAYS,
         'contributions': contributions[:5],
         'contribution_total': contribution_total,
-        'contribution_count': confirmed.count(),
-        'pending_count': contributions.filter(status=Status.PENDING).count(),
-        'contribution_form': contribution_form,
-        'upcoming_events': upcoming,
-        'next_event': upcoming.first(),
     })
 
 

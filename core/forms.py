@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import AccessProfile, BibleNote, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, Member, MembershipApplication, Ministry, spotify_embed_path
+from .models import AccessProfile, BibleNote, Book, ChurchAboutPage, ChurchHistoryPage, ContactLead, Course, CourseEvaluation, Event, Lesson, Member, MembershipApplication, Ministry, PastorWord, spotify_embed_path
 
 
 class CrispyFormMixin:
@@ -590,25 +590,20 @@ class CourseEvaluationForm(forms.ModelForm):
         }
 
 
-class MemberContributionForm(forms.Form):
-    category = forms.ChoiceField(
-        label='Tipo de contribuição',
-        choices=(('Dízimos', 'Dízimo'), ('Ofertas', 'Oferta')),
-        widget=forms.RadioSelect,
-    )
-    amount = forms.DecimalField(
-        label='Valor',
-        min_value=Decimal('1.00'),
-        max_digits=12,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={'min': '1', 'step': '0.01', 'placeholder': '0,00'}),
-    )
-    note = forms.CharField(
-        label='Observação',
-        required=False,
-        max_length=120,
-        widget=forms.TextInput(attrs={'placeholder': 'Opcional'}),
-    )
+class PastorWordForm(CrispyFormMixin, forms.ModelForm):
+    full_width_fields = {'title', 'text', 'verse_reference', 'author'}
+
+    class Meta:
+        model = PastorWord
+        fields = ['title', 'text', 'verse_reference', 'author', 'published_on']
+        widgets = {
+            'text': forms.Textarea(attrs={'rows': 9, 'placeholder': 'Escreva a mensagem que os membros verão ao abrir o portal.'}),
+            'published_on': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+        help_texts = {
+            'published_on': 'A mensagem mais recente, com data até hoje, é a que aparece no portal.',
+            'verse_reference': 'Opcional. Ex.: Salmos 23:1',
+        }
 
 
 class BibleNoteForm(forms.ModelForm):

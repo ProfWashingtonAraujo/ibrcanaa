@@ -30,12 +30,9 @@ def portal_member(username='membro', name='Maria Membro'):
     return user, member
 
 
-def contribute(client, amount='250.50', category='Dízimos', note='Contribuição de agosto'):
-    return client.post(reverse('member_portal'), {
-        'category': category, 'amount': amount, 'note': note,
-        # Campos que o membro não controla: ignorados.
-        'member': '999', 'kind': Kind.EXPENSE, 'status': Status.CONFIRMED, 'account': 'cash',
-    })
+def declare(member, amount='250.50', category='Dízimos', note='Contribuição de agosto'):
+    """Cria uma contribuição "a confirmar" como o portal fazia (o portal não registra mais; a Tesouraria ainda a trata)."""
+    return pending.create_portal_contribution(member, category, Decimal(amount), note)
 
 
 @WITHOUT_AXES
@@ -46,31 +43,26 @@ class PortalTests(TestCase):
         self.client.force_login(self.user)
         self.treasurer = make_user('tes', Role.TREASURER)
 
-    def test_portal_contribution_is_pending_and_does_not_touch_balances(self):
+    def test_portal_no_longer_accepts_contribution_declarations(self):
         before = total_balance(timezone.localdate())
-        response = contribute(self.client)
-        self.assertRedirects(response, reverse('member_portal'))
-        movement = Movement.objects.get()
-        self.assertEqual(movement.status, Status.PENDING)
-        self.assertEqual(movement.source, Source.PORTAL)
-        self.assertEqual(movement.kind, Kind.INCOME)
-        self.assertEqual(movement.member, self.member)
-        self.assertIsNone(movement.account)
-        self.assertEqual(movement.amount, Decimal('250.50'))
-        self.assertEqual(movement.category.name, 'Dízimos')
-        self.assertTrue(movement.category.is_tithe)
-        self.assertEqual(movement.created_by, self.user)
+        response = self.client.post(reverse('member_portal'), {'category': 'Dízimos', 'amount': '250.50'})
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(Movement.objects.exists())
         self.assertEqual(Transaction.objects.count(), 0)
         self.assertEqual(total_balance(timezone.localdate()), before)
+        self.assertNotContains(self.client.get(reverse('member_portal')), 'Registrar contribuição')
 
-    def test_portal_keeps_amount_validation(self):
-        response = contribute(self.client, amount='0')
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Certifique-se que este valor seja maior ou igual a 1.00')
-        self.assertFalse(Movement.objects.exists())
+    def test_declared_contribution_stays_pending_and_does_not_touch_balances(self):
+        before = total_balance(timezone.localdate())
+        movement = declare(self.member)
+        self.assertEqual(movement.status, Status.PENDING)
+        self.assertEqual(movement.source, Source.PORTAL)
+        self.assertEqual(movement.member, self.member)
+        self.assertIsNone(movement.account)
+        self.assertEqual(total_balance(timezone.localdate()), before)
 
     def test_portal_shows_waiting_then_confirmed_total(self):
-        contribute(self.client)
+        declare(self.member)
         portal = self.client.get(reverse('member_portal'))
         self.assertContains(portal, 'aguardando confirmação')
         self.assertEqual(portal.context['contribution_total'], Decimal('0'))
@@ -83,10 +75,10 @@ class PortalTests(TestCase):
         self.assertContains(portal, 'R$ 250,50')
 
     def test_rejected_contribution_shows_reason_to_member(self):
-        contribute(self.client, amount='80.00')
+        declare(self.member, amount='80.00')
         pending.reject_pending(Movement.objects.get(), user=self.treasurer, reason='Valor não encontrado no extrato')
         portal = self.client.get(reverse('member_portal'))
-        self.assertContains(portal, 'Recusada')
+        self.assertContains(portal, 'recusada')
         self.assertContains(portal, 'Valor não encontrado no extrato')
         self.assertEqual(portal.context['contribution_total'], Decimal('0'))
 
@@ -96,29 +88,15 @@ class PortalTests(TestCase):
         Movement.objects.create(date=timezone.localdate(), kind=Kind.INCOME, amount=Decimal('555.55'),
                                 category=Category.objects.get(name='Dízimos', kind=Kind.INCOME),
                                 description='Dízimo de outro', account='cash', member=other)
-        contribute(self.client, amount='12.00')
+        declare(self.member, amount='12.00')
         portal = self.client.get(reverse('member_portal'))
         self.assertNotContains(portal, '777,77')
         self.assertNotContains(portal, '555,55')
         self.assertNotContains(portal, 'Outro Membro')
         self.assertEqual([m.member for m in portal.context['contributions']], [self.member])
 
-    def test_portal_accepts_declaration_before_treasury_is_configured(self):
-        TreasurySettings.objects.all().delete()
-        response = contribute(self.client)
-        self.assertRedirects(response, reverse('member_portal'))
-        self.assertEqual(Movement.objects.get().status, Status.PENDING)
-
-    def test_portal_handles_missing_or_archived_category(self):
-        Category.objects.filter(name='Dízimos', kind=Kind.INCOME).update(active=False)
-        response = contribute(self.client)
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'não está disponível')
-        Category.objects.filter(name='Ofertas', kind=Kind.INCOME).delete()
-        response = contribute(self.client, category='Ofertas')
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'não está disponível')
-        self.assertFalse(Movement.objects.exists())
+    def test_portal_hides_contribution_history_when_member_has_none(self):
+        self.assertNotContains(self.client.get(reverse('member_portal')), 'Minhas contribuições')
 
 
 @WITHOUT_AXES

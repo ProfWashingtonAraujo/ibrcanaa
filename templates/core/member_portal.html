@@ -1,30 +1,107 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Minha jornada | IBR Canaã{% endblock %}{% block body_class %}member-body member-portal-page{% endblock %}
+{% block title %}Minha jornada | IBR Canaã{% endblock %}{% block body_class %}member-body pt-page{% endblock %}
 {% block content %}
-<header class="member-nav portal-nav"><a class="brand" href="{% url 'home' %}"><img src="{% static 'logo.png' %}" alt="IBR Canaã"><span><small>MINHA JORNADA</small><strong>IBR Canaã</strong></span></a><div class="portal-nav-actions"><a href="{% url 'member_courses' %}">Cursos</a><a href="{% url 'bible_reader' %}">Estude a Bíblia</a><a href="{% url 'bible_plan' %}">Bíblia em 1 ano</a><a href="{% url 'home' %}#agenda">Agenda pública</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline-light">Sair</button></form></div></header>
-<main class="member-shell portal-shell">
-  <section class="portal-welcome">
-    <div class="portal-welcome-copy"><span class="eyebrow gold">Seu espaço na comunidade</span><h1>Olá, {{ first_name }}.</h1><p>Acompanhe sua caminhada, encontre os próximos encontros e consulte seu histórico em um ambiente reservado.</p><div class="portal-welcome-actions">{% if next_event %}<a class="button button-gold" href="#agenda-pessoal">Ver próximo encontro</a>{% endif %}<a class="portal-text-link" href="{% url 'home' %}#contato">Falar com a igreja →</a></div></div>
-    <div class="portal-profile-card">{% if request.user.access_profile.photo %}<img class="portal-avatar" src="{{ request.user.access_profile.photo.url }}" alt="">{% elif member.avatar_url %}<img class="portal-avatar" src="{{ member.avatar_url }}" alt="">{% else %}<span class="portal-avatar">{{ member.name|first }}</span>{% endif %}<div><small>Meu perfil</small><strong>{{ member.name }}</strong><span>{% for ministry in member.ministries.all %}{{ ministry.name }}{% if not forloop.last %}, {% endif %}{% empty %}Conhecendo os ministérios{% endfor %}</span></div><i class="profile-status"></i></div>
-    {% if next_event %}<div class="portal-next"><span>Próximo na agenda</span><strong>{{ next_event.title }}</strong><small>{{ next_event.starts_at|date:'l, d \d\e F' }} · {{ next_event.starts_at|date:'H:i' }}</small></div>{% endif %}
-  </section>
 
-  <section class="portal-metrics">
-    <article><span class="portal-metric-icon">CV</span><div><small>Tempo de convertido</small><strong>{{ member.converted_duration }}</strong><span>{% if member.conversion_date %}Desde {{ member.conversion_date|date:'d/m/Y' }}{% else %}Data de conversão não informada{% endif %}</span></div></article>
-    <article><span class="portal-metric-icon green-metric">JR</span><div><small>Tempo de igreja</small><strong>{{ member.church_duration }}</strong><span>{% if member.church_entry_date %}Desde {{ member.church_entry_date|date:'d/m/Y' }}{% else %}Data de entrada não informada{% endif %}</span></div></article>
-    <article><span class="portal-metric-icon gold-metric">BT</span><div><small>Batismo</small><strong>{% if member.baptism_date %}{{ member.baptism_date|date:'d/m/Y' }}{% elif member.baptized %}Confirmado{% else %}Não informado{% endif %}</strong><span>{% if member.baptism_date %}Data registrada{% elif member.baptized %}Data ainda não informada{% else %}Converse com a liderança{% endif %}</span></div></article>
-    <article><span class="portal-metric-icon green-metric">CN</span><div><small>Contribuições</small><strong>{{ contribution_count }}</strong><span>R$ {{ contribution_total|floatformat:2 }} confirmados{% if pending_count %} · {{ pending_count }} aguardando confirmação{% endif %}</span></div></article>
-  </section>
 
-  <section class="portal-content-grid">
-    <article class="portal-panel portal-agenda" id="agenda-pessoal"><header><div><span class="eyebrow">Agenda</span><h2>Próximos encontros</h2><p>Momentos para celebrar, aprender e servir juntos.</p></div><a href="{% url 'home' %}#agenda">Ver agenda completa</a></header><div class="portal-event-list">{% for event in upcoming_events %}<div class="portal-event"><time><strong>{{ event.starts_at|date:'d' }}</strong><span>{{ event.starts_at|date:'M' }}</span></time><span class="event-line"></span><div><span class="tag">{{ event.kind }}</span><strong>{{ event.title }}</strong><small>{{ event.location }} · {{ event.starts_at|date:'H:i' }}</small></div></div>{% empty %}<div class="portal-empty"><span>AG</span><strong>Nenhum encontro futuro</strong><small>Novos eventos aparecerão aqui.</small></div>{% endfor %}</div></article>
-    <aside class="portal-side">
-      <article class="portal-panel portal-giving"><div class="giving-visual"><img src="{% static 'tesouraria_001.png' %}" alt="Generosidade: QR Code para contribuição à Igreja Batista Regular Canaã"><span>Contribua também pelo QR Code</span></div><header><div><span class="eyebrow">Generosidade</span><h2>Registrar contribuição</h2><p>Informe seu dízimo ou oferta. A Tesouraria confere e confirma o registro.</p></div></header><form method="post" class="giving-form">{% csrf_token %}{% if contribution_form.non_field_errors %}<small class="giving-error" role="alert">{{ contribution_form.non_field_errors|striptags }}</small>{% endif %}<div class="giving-types">{% for radio in contribution_form.category %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>{% if contribution_form.category.errors %}<small class="giving-error">{{ contribution_form.category.errors|striptags }}</small>{% endif %}<label class="giving-amount"><span>Valor da contribuição</span><div><b>R$</b>{{ contribution_form.amount }}</div></label>{% if contribution_form.amount.errors %}<small class="giving-error">{{ contribution_form.amount.errors|striptags }}</small>{% endif %}<label class="giving-note"><span>Observação <small>opcional</small></span>{{ contribution_form.note }}</label>{% if contribution_form.note.errors %}<small class="giving-error">{{ contribution_form.note.errors|striptags }}</small>{% endif %}<button class="button button-primary" type="submit">Registrar contribuição</button><p class="giving-notice">Este formulário registra a contribuição no sistema. Ele não realiza transferência ou cobrança bancária.</p></form></article>
-      <article class="portal-panel contribution-panel"><header><div><span class="eyebrow">Contribuições</span><h2>Histórico pessoal</h2></div><strong class="contribution-total">R$ {{ contribution_total|floatformat:2 }}</strong></header><div class="portal-contributions">{% for item in contributions %}<div><span class="contribution-mark">{{ item.category.name|first }}</span><span><strong>{{ item.category.name }}</strong><small>{{ item.date|date:'d/m/Y' }}{% if item.status == 'pending' %} · <em class="contribution-status pending">aguardando confirmação</em>{% elif item.status == 'rejected' %} · <em class="contribution-status rejected">Recusada</em>{% if item.rejection_reason %}: {{ item.rejection_reason }}{% endif %}{% endif %}</small></span><b>R$ {{ item.amount|floatformat:2 }}</b></div>{% empty %}<div class="portal-empty compact"><span>CN</span><strong>Sem registros</strong><small>Suas contribuições vinculadas aparecerão aqui.</small></div>{% endfor %}</div></article>
-      <article class="portal-care-card"><span class="eyebrow gold">Estamos por perto</span><h3>Precisa conversar?</h3><p>Nossa liderança está disponível para ouvir, orar e caminhar com você.</p><a href="{% url 'home' %}#contato">Solicitar contato →</a></article>
+<div class="pt-stage">
+<header class="member-nav portal-nav learning-nav"><a class="brand" href="{% url 'home' %}"><img src="{% static 'logo.png' %}" alt="IBR Canaã"><span><small>MINHA JORNADA</small><strong>IBR Canaã</strong></span></a><div class="portal-nav-actions"><a href="{% url 'member_courses' %}">Cursos</a><a href="{% url 'bible_reader' %}">Estude a Bíblia</a><a href="{% url 'bible_plan' %}">Bíblia em 1 ano</a><a href="{% url 'home' %}#agenda">Agenda pública</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline-light">Sair</button></form></div></header>
+  <div class="pt-wrap">
+    <section class="pt-greet" aria-labelledby="pt-hello">
+      {% if request.user.access_profile.photo %}<img class="pt-avatar" src="{{ request.user.access_profile.photo.url }}" alt="">{% elif member.avatar_url %}<img class="pt-avatar" src="{{ member.avatar_url }}" alt="">{% else %}<span class="pt-avatar" aria-hidden="true">{{ member.name|first }}</span>{% endif %}
+      <div>
+        <h1 id="pt-hello">{{ greeting }}, {{ first_name }}.</h1>
+        <p class="pt-date">{{ today|date:"l, j \d\e F"|lower }}{% if own_birthday %}. Hoje é o seu aniversário, que Deus abençoe o seu novo ano de vida.{% endif %}</p>
+        <p class="pt-who">{{ member.name }}{% for ministry in member.ministries.all %}{% if forloop.first %} · {% else %}, {% endif %}{{ ministry.name }}{% endfor %}</p>
+      </div>
+    </section>
+
+    <section class="pt-word" aria-labelledby="pt-word-title">
+      <h2 id="pt-word-title">Palavra do Pastor</h2>
+      {% if pastor_word %}
+        {% if pastor_word.title %}<p class="pt-word-heading">{{ pastor_word.title }}</p>{% endif %}
+        {% if pastor_word.text|wordcount > 60 %}
+        <details class="pt-word-body">
+          <summary><span class="pt-excerpt">{{ pastor_word.text|truncatewords:60 }}</span><span class="pt-more">Ler a mensagem completa</span></summary>
+          <div class="pt-full">{{ pastor_word.text|linebreaks }}<button type="button" class="pt-collapse" onclick="this.closest('details').open=false">Recolher</button></div>
+        </details>
+        {% else %}
+        <div class="pt-word-body pt-full">{{ pastor_word.text|linebreaks }}</div>
+        {% endif %}
+        <p class="pt-word-sign">{% if pastor_word.verse_reference %}<span class="pt-verse">{{ pastor_word.verse_reference }}</span>{% endif %}<span>{{ pastor_word.author }}, {{ pastor_word.published_on|date:"j \d\e F"|lower }}</span></p>
+      {% else %}
+        <p class="pt-word-empty">A próxima mensagem do Pastor aparecerá aqui.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<div class="pt-main">
+  <main class="pt-wrap pt-grid">
+    <section class="pt-week" aria-labelledby="pt-week-title">
+      <header><h2 id="pt-week-title">Programação da semana</h2><a href="{% url 'home' %}#agenda">Ver agenda pública</a></header>
+      <ol class="pt-days">
+        {% for day in week %}{% if day.items or day.is_today %}
+        <li class="pt-day{% if day.is_today %} is-today{% endif %}">
+          <div class="pt-day-name"><strong>{{ day.label }}</strong><time datetime="{{ day.date|date:'Y-m-d' }}">{% if day.label != day.weekday %}{{ day.weekday }}, {% endif %}{{ day.date|date:"j/m" }}</time></div>
+          {% if day.items %}
+          <ul class="pt-items">{% for item in day.items %}
+            <li{% if item.special %} class="is-special"{% endif %}><b>{{ item.time }}</b><span>{{ item.name }}{% if item.where %}<small>{{ item.where }}</small>{% endif %}</span></li>
+          {% endfor %}</ul>
+          {% else %}<p class="pt-none">Sem programação hoje.</p>{% endif %}
+        </li>
+        {% endif %}{% endfor %}
+      </ol>
+    </section>
+
+    <aside class="pt-side">
+      <section class="pt-birthdays" aria-labelledby="pt-bday-title">
+        <h2 id="pt-bday-title">Aniversariantes</h2>
+        {% if birthdays.today %}
+        <p class="pt-bday-lead">Hoje</p>
+        <ul class="pt-bday-today">{% for person in birthdays.today %}<li><span class="pt-initial" aria-hidden="true">{{ person.name|first }}</span>{{ person.name }}</li>{% endfor %}</ul>
+        {% else %}<p class="pt-none">Ninguém faz aniversário hoje.</p>{% endif %}
+        {% if birthdays.upcoming %}
+        <p class="pt-bday-lead">Nos próximos dias</p>
+        <ul class="pt-bday-next">{% for entry in birthdays.upcoming %}<li><strong>{{ entry.label }}, {{ entry.date|date:"j/m" }}</strong><span>{% for person in entry.members %}{{ person.name }}{% if not forloop.last %}; {% endif %}{% endfor %}</span></li>{% endfor %}</ul>
+        {% endif %}
+      </section>
+
+      <section class="pt-plan" aria-labelledby="pt-plan-title">
+        <h2 id="pt-plan-title">Bíblia em 1 ano</h2>
+        {% if plan_finished %}
+        <p class="pt-plan-read">Você concluiu o plano. Que a Palavra continue guiando seus passos.</p>
+        {% else %}
+        <p class="pt-plan-day">Dia {{ plan_day }} de 365</p>
+        <p class="pt-plan-read">{% for item in plan_readings %}{{ item.label }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+        {% endif %}
+        <div class="pt-progress" role="progressbar" aria-valuemin="0" aria-valuemax="365" aria-valuenow="{{ plan_done_count }}" aria-label="Dias lidos"><span style="width:{{ plan_percent }}%"></span></div>
+        <p class="pt-plan-meta">{{ plan_done_count }} {{ plan_done_count|pluralize:"dia lido,dias lidos" }}</p>
+        <a class="button button-primary" href="{% url 'bible_plan' %}">{% if plan_done_count %}Continuar a leitura{% else %}Começar a leitura{% endif %}</a>
+      </section>
     </aside>
-  </section>
-</main>
-<footer class="portal-footer"><span>© {% now 'Y' %} IBR Canaã</span><span>Um espaço seguro para sua jornada.</span></footer>
+
+    <section class="pt-journey" aria-labelledby="pt-journey-title">
+      <h2 id="pt-journey-title">Meu caminho</h2>
+      <dl>
+        <div><dt>Tempo de convertido</dt><dd>{{ member.converted_duration }}</dd><small>{% if member.conversion_date %}Desde {{ member.conversion_date|date:'d/m/Y' }}{% else %}Data não informada{% endif %}</small></div>
+        <div><dt>Tempo de igreja</dt><dd>{{ member.church_duration }}</dd><small>{% if member.church_entry_date %}Desde {{ member.church_entry_date|date:'d/m/Y' }}{% else %}Data não informada{% endif %}</small></div>
+        <div><dt>Batismo</dt><dd>{% if member.baptism_date %}{{ member.baptism_date|date:'d/m/Y' }}{% elif member.baptized %}Confirmado{% else %}Não informado{% endif %}</dd><small>{% if member.baptism_date %}Data registrada{% elif member.baptized %}Data ainda não informada{% else %}Converse com a liderança{% endif %}</small></div>
+      </dl>
+    </section>
+
+    <section class="pt-more-links" aria-label="Outras opções">
+      <a class="pt-qr" href="{% static 'tesouraria_001.png' %}" target="_blank" rel="noopener"><span class="pt-qr-thumb"><img src="{% static 'tesouraria_001.png' %}" alt="QR Code para contribuir com a Igreja Batista Regular Canaã"></span><span><strong>Contribua pelo QR Code</strong><small>Dízimos e ofertas. Toque para ampliar.</small></span></a>
+      <a class="pt-care" href="{% url 'home' %}#contato"><strong>Precisa conversar?</strong><small>Nossa liderança está disponível para ouvir e orar com você. Solicitar contato</small></a>
+    </section>
+
+    {% if contributions %}
+    <details class="pt-history">
+      <summary>Minhas contribuições <b>R$ {{ contribution_total|floatformat:2 }}</b></summary>
+      <ul>{% for item in contributions %}<li><span><strong>{{ item.category.name }}</strong><small>{{ item.date|date:'d/m/Y' }}{% if item.status == 'pending' %}, aguardando confirmação{% elif item.status == 'rejected' %}, recusada{% if item.rejection_reason %}: {{ item.rejection_reason }}{% endif %}{% endif %}</small></span><b>R$ {{ item.amount|floatformat:2 }}</b></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </main>
+  <footer class="pt-footer pt-wrap"><span>© {% now 'Y' %} IBR Canaã</span><span>Um espaço seguro para sua jornada.</span></footer>
+</div>
 {% endblock %}

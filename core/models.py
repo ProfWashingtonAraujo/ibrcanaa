@@ -484,6 +484,28 @@ class BibleFavorite(models.Model):
         constraints = [models.UniqueConstraint(fields=['user', 'reference'], name='unique_bible_favorite_reference')]
 
 
+class PastorWord(models.Model):
+    title = models.CharField('título', max_length=120, blank=True)
+    text = models.TextField('mensagem', max_length=2500)
+    verse_reference = models.CharField('referência bíblica', max_length=80, blank=True)
+    author = models.CharField('assinatura', max_length=80, default='Pastor')
+    published_on = models.DateField('publicada em', default=timezone.localdate)
+    created_at = models.DateTimeField('criada em', auto_now_add=True)
+
+    class Meta:
+        ordering = ['-published_on', '-id']
+        verbose_name = 'palavra do pastor'
+        verbose_name_plural = 'palavras do pastor'
+
+    def __str__(self):
+        return self.title or f'Palavra de {self.published_on:%d/%m/%Y}'
+
+    @classmethod
+    def current(cls, today=None):
+        """A mensagem mais recente já publicada (data de publicação até hoje)."""
+        return cls.objects.filter(published_on__lte=today or timezone.localdate()).first()
+
+
 class BibleVerse(models.Model):
     book = models.CharField('livro', max_length=30)
     chapter = models.PositiveSmallIntegerField('capítulo')
