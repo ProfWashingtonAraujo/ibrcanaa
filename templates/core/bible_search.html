@@ -10,7 +10,7 @@
     {% elif results %}<header class="chapter-header"><div><span>{{ results|length }} resultado{{ results|length|pluralize }}</span><h2>“{{ query }}”</h2></div></header>
     <div class="verses">{% for item in results %}<div class="verse"><p><a href="{% url 'bible_reader' %}?livro={{ item.book }}&capitulo={{ item.chapter }}#v{{ item.verse }}"><strong>{{ item.reference }}</strong></a> — {{ item.text|striptags }}</p></div>{% endfor %}</div>
     {% else %}<div class="bible-unavailable"><h3>Nada encontrado</h3><p>Nenhum versículo com “{{ query }}”. Use palavras com ao menos 3 letras ou tente outra referência.</p></div>{% endif %}
-    <footer class="chapter-footer"><span>{{ translation.name }} ({{ translation.abbr }})</span><span>{{ translation.note }}</span></footer>
+    <footer class="chapter-footer"><span>{{ translation.name }} ({{ translation.abbr }})</span><span>{{ translation.note }} <a href="{{ translation.license_url }}" target="_blank" rel="noopener">Licença</a> · <a href="{{ translation.source_url }}" target="_blank" rel="noopener">Fonte</a></span></footer>
   </article>
 </main>
 {% endblock %}

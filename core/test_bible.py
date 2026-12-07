@@ -148,3 +148,42 @@ class BiblePortalTests(TestCase):
         self.assertEqual(self.client.post(reverse('bible_plan_toggle'), {'day': 400}).status_code, 403)
         self.assertEqual(self.client.get(reverse('bible_plan_toggle')).status_code, 403)
         self.assertEqual(self.client.get(reverse('bible_plan'), {'dia': 'abc'}).status_code, 200)
+
+
+class BibleLivreImportTests(TestCase):
+    """Importa o arquivo real do repositório (Bíblia Livre, CC BY 3.0 Brasil)."""
+
+    VPL = Path(__file__).resolve().parent.parent / 'data' / 'porbr2018_vpl.txt'
+
+    def test_clean_vpl_text_removes_brackets_and_stray_spaces(self):
+        from .management.commands.import_bible import clean_vpl_text
+        self.assertEqual(clean_vpl_text('Ele disse: [contigo ] , e basta .'), 'Ele disse: contigo, e basta.')
+        self.assertEqual(clean_vpl_text('a  b'), 'a b')
+
+    def test_imports_full_bible_and_every_daily_verse_exists(self):
+        from .bible import DAILY_VERSE_REFS
+        call_command('import_bible', str(self.VPL), verbosity=0)
+        self.assertGreater(BibleVerse.objects.count(), 31000)
+        for slug, name, count in BIBLE_BOOKS:
+            chapters = set(BibleVerse.objects.filter(book=slug).values_list('chapter', flat=True))
+            self.assertEqual(chapters, set(range(1, count + 1)), name)
+        for slug, chapter, verse in DAILY_VERSE_REFS:
+            self.assertTrue(BibleVerse.objects.filter(book=slug, chapter=chapter, verse=verse).exists(), (slug, chapter, verse))
+        self.assertFalse(BibleVerse.objects.filter(text__contains='[').exists())
+        self.assertFalse(BibleVerse.objects.filter(text__contains=']').exists())
+        self.assertTrue(BibleVerse.objects.get(book='genesis', chapter=1, verse=1).text.startswith('No princípio'))
+
+    def test_se_vazio_keeps_existing_text(self):
+        BibleVerse.objects.create(book='joao', chapter=3, verse=16, text='Já existia.')
+        call_command('import_bible', str(self.VPL), '--se-vazio', verbosity=0)
+        self.assertEqual(BibleVerse.objects.get().text, 'Já existia.')
+
+    @WITHOUT_AXES
+    def test_reader_shows_license_credit(self):
+        call_command('import_bible', str(self.VPL), verbosity=0)
+        User.objects.create_user('leitor2', password='test-pass')
+        self.client.login(username='leitor2', password='test-pass')
+        response = self.client.get(reverse('bible_reader'), {'livro': 'joao', 'capitulo': 3})
+        self.assertContains(response, 'Porque Deus amou o mundo')
+        self.assertContains(response, 'Diego Santos, Mario Sérgio e Marco Teles')
+        self.assertContains(response, 'creativecommons.org/licenses/by/3.0/br/')

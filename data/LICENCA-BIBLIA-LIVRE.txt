@@ -1,0 +1,11 @@
+Bíblia Livre (porbr2018) — texto em data/porbr2018_vpl.txt
+
+Copyright © 2018 Diego Santos, Mario Sérgio e Marco Teles.
+http://sites.google.com/site/biblialivre/ — fevereiro de 2018.
+Licença Creative Commons Atribuição 3.0 Brasil
+(http://creativecommons.org/licenses/by/3.0/br/).
+Reprodução permitida desde que devidamente mencionados fonte e autores.
+
+Fonte do arquivo: https://ebible.org/Scriptures/porbr2018_vpl.zip (eBible.org, 28 nov 2026).
+Alterações feitas na importação para o sistema: remoção dos colchetes que marcam
+palavras acrescentadas pelos tradutores e ajuste de espaços antes de pontuação.

@@ -41,9 +41,13 @@ DAILY_VERSES = (
 
 
 TRANSLATION = {
-    'abbr': 'NAA',
-    'name': 'Nova Almeida Atualizada',
-    'note': 'Texto bíblico © Sociedade Bíblica do Brasil. Todos os direitos reservados.',
+    'abbr': 'BLIVRE',
+    'name': 'Bíblia Livre',
+    'short': 'Licença CC BY 3.0 Brasil',
+    'note': '© 2018 Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 3.0 Brasil. '
+            'Texto adaptado: colchetes de palavras acrescentadas removidos.',
+    'license_url': 'https://creativecommons.org/licenses/by/3.0/br/',
+    'source_url': 'https://ebible.org/porbr2018/',
 }
 
 # Referências do versículo do dia. O texto vem do banco (versão importada), não daqui.
