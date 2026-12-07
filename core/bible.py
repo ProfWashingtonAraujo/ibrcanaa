@@ -155,6 +155,17 @@ def get_chapter(book_slug, chapter):
     return {'verses': verses, 'translation_name': TRANSLATION['name'], 'translation_note': TRANSLATION['note']}
 
 
+def get_passage(book_slug, first, last):
+    """Capítulos first..last de um livro, em uma consulta: [{'number', 'verses': [{'verse','text'}]}]."""
+    from .models import BibleVerse
+
+    chapters = {number: [] for number in range(first, last + 1)}
+    rows = BibleVerse.objects.filter(book=book_slug, chapter__range=(first, last)).order_by('chapter', 'verse')
+    for row in rows.values('chapter', 'verse', 'text'):
+        chapters[row['chapter']].append({'verse': row['verse'], 'text': row['text']})
+    return [{'number': number, 'verses': verses} for number, verses in chapters.items()]
+
+
 def search_text(term, limit=50):
     """Busca por palavras (todas devem aparecer no versículo). Termos com menos de 3 letras são ignorados."""
     from .models import BibleVerse

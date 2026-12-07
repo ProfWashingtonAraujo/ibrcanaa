@@ -21,7 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 from dal import autocomplete
 
-from .bible import BIBLE_BOOKS, TRANSLATION, get_book, get_chapter, get_daily_verse, parse_reference, search_text
+from .bible import BIBLE_BOOKS, TRANSLATION, get_book, get_chapter, get_daily_verse, get_passage, parse_reference, search_text
 from .reading_plan import PLAN_DAYS, day_readings, next_open_day
 from .charts import membership_tenure_chart, reports_chart
 from .forms import BibleNoteForm, BookForm, ChurchAboutPageForm, ChurchHistoryPageForm, ContactLeadForm, CourseEvaluationForm, CourseForm, EventForm, LessonForm, LoginForm, MemberContributionForm, MemberForm, MembershipApplicationForm, MembershipCandidateForm, MinistryForm, UserAccountForm
@@ -1324,13 +1324,17 @@ def bible_plan(request):
     done = set(request.user.bible_reading_progress.values_list('day', flat=True))
     next_day = next_open_day(done)
     day = _plan_day_from_request(request, min(next_day, PLAN_DAYS))
+    readings = day_readings(day)
+    for item in readings:
+        item['chapters'] = get_passage(item['book'], item['start'], item['end'])
     upcoming = [
         {'day': number, 'readings': day_readings(number), 'done': number in done}
         for number in range(day + 1, min(day + 7, PLAN_DAYS) + 1)
     ]
     return render(request, 'core/bible_plan.html', {
         'day': day,
-        'readings': day_readings(day),
+        'readings': readings,
+        'translation': TRANSLATION,
         'is_done': day in done,
         'previous_day': day - 1 if day > 1 else None,
         'next_day_link': day + 1 if day < PLAN_DAYS else None,

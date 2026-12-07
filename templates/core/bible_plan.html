@@ -7,9 +7,19 @@
   <section class="bible-heading"><div><span class="eyebrow gold">Plano de leitura</span><h1>Dia {{ day }} de {{ plan_days }}</h1><p>{% if finished %}Parabéns! Você concluiu a leitura da Bíblia.{% else %}Antigo e Novo Testamento em paralelo, todos os dias.{% endif %}</p></div><div class="translation-badge"><small>Progresso</small><strong>{{ done_count }} / {{ plan_days }} dias</strong><span>{{ percent }}%</span></div></section>
   <div class="bible-layout">
     <article class="bible-reader-card">
-      <header class="chapter-header"><div><span>Leituras de hoje</span><h2>Dia {{ day }}{% if is_done %} ✓{% endif %}</h2></div><nav>{% if previous_day %}<a href="?dia={{ previous_day }}">← Dia anterior</a>{% endif %}{% if next_day_link %}<a href="?dia={{ next_day_link }}">Próximo dia →</a>{% endif %}</nav></header>
-      <div class="saved-list">{% for item in readings %}<a href="{% url 'bible_reader' %}?livro={{ item.book }}&capitulo={{ item.start }}"><strong>{{ item.label }}</strong><span>Abrir no leitor</span></a>{% endfor %}</div>
-      <form method="post" action="{% url 'bible_plan_toggle' %}">{% csrf_token %}<input type="hidden" name="day" value="{{ day }}"><button class="button {% if is_done %}button-outline{% else %}button-primary{% endif %}" type="submit">{% if is_done %}Desmarcar leitura{% else %}Marcar como lido{% endif %}</button></form>
+      <header class="chapter-header"><div><span>Leituras de hoje</span><h2>Dia {{ day }}{% if is_done %} <b class="plan-badge">✓ Lido</b>{% endif %}</h2></div><nav>{% if previous_day %}<a href="?dia={{ previous_day }}">← Dia anterior</a>{% endif %}{% if next_day_link %}<a href="?dia={{ next_day_link }}">Próximo dia →</a>{% endif %}</nav></header>
+      <nav class="plan-jump" aria-label="Leituras do dia">{% for item in readings %}<a href="#leitura-{{ forloop.counter }}">{{ item.label }}</a>{% endfor %}</nav>
+      {% for item in readings %}<section class="plan-reading" id="leitura-{{ forloop.counter }}">
+        {% for chapter in item.chapters %}<h3>{{ item.name }} {{ chapter.number }}</h3>
+        {% if chapter.verses %}<div class="verses">{% for verse in chapter.verses %}<div class="verse verse-plain" id="l{{ forloop.parentloop.parentloop.counter }}c{{ chapter.number }}v{{ verse.verse }}"><sup>{{ verse.verse }}</sup><p>{{ verse.text|striptags }}</p></div>{% endfor %}</div>
+        {% else %}<p class="plan-missing">Este capítulo ainda não está disponível. <a href="{% url 'bible_reader' %}?livro={{ item.book }}&capitulo={{ chapter.number }}">Abrir no leitor</a></p>{% endif %}
+        {% endfor %}
+      </section>{% endfor %}
+      <div class="plan-actions">
+        <form method="post" action="{% url 'bible_plan_toggle' %}">{% csrf_token %}<input type="hidden" name="day" value="{{ day }}"><button class="button {% if is_done %}button-outline{% else %}button-primary{% endif %}" type="submit">{% if is_done %}✓ Leitura concluída · Desmarcar{% else %}Marcar como lido{% endif %}</button></form>
+        {% if is_done and next_day_link %}<a class="button button-gold" href="?dia={{ next_day_link }}">Ir para o dia {{ next_day_link }} →</a>{% endif %}
+        <small>{{ translation.name }} ({{ translation.abbr }}) · {{ translation.note }} <a href="{{ translation.license_url }}" target="_blank" rel="noopener">Licença</a></small>
+      </div>
     </article>
     <aside class="bible-study-side">
       <article class="study-card"><span class="eyebrow">Próximos dias</span><div class="saved-list">{% for item in upcoming %}<a href="?dia={{ item.day }}"><strong>Dia {{ item.day }}{% if item.done %} ✓{% endif %}</strong><span>{% for r in item.readings %}{{ r.label }}{% if not forloop.last %}; {% endif %}{% endfor %}</span></a>{% empty %}<p>Este é o último dia do plano.</p>{% endfor %}</div></article>

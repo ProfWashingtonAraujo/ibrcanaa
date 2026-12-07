@@ -187,3 +187,30 @@ class BibleLivreImportTests(TestCase):
         self.assertContains(response, 'Porque Deus amou o mundo')
         self.assertContains(response, 'Diego Santos, Mario Sérgio e Marco Teles')
         self.assertContains(response, 'creativecommons.org/licenses/by/3.0/br/')
+
+
+@WITHOUT_AXES
+class PlanReadingTextTests(TestCase):
+    def setUp(self):
+        User.objects.create_user('leitor3', password='test-pass')
+        self.client.login(username='leitor3', password='test-pass')
+        BibleVerse.objects.create(book='genesis', chapter=1, verse=1, text='No princípio criou Deus os céus e a terra.')
+        BibleVerse.objects.create(book='genesis', chapter=2, verse=1, text='Assim foram acabados os céus e a terra.')
+
+    def test_plan_page_shows_the_text_of_the_day(self):
+        response = self.client.get(reverse('bible_plan'))
+        self.assertContains(response, 'No princípio criou Deus os céus e a terra.')
+        self.assertContains(response, 'Assim foram acabados os céus e a terra.')
+        self.assertContains(response, 'Gênesis 1')
+        self.assertContains(response, 'Marcar como lido')
+        self.assertNotContains(response, '✓ Lido')
+
+    def test_done_day_shows_check_and_link_to_next_day(self):
+        self.client.post(reverse('bible_plan_toggle'), {'day': 1})
+        response = self.client.get(reverse('bible_plan'), {'dia': 1})
+        self.assertContains(response, '✓ Lido')
+        self.assertContains(response, 'Ir para o dia 2')
+
+    def test_missing_chapter_text_is_explained_not_blank(self):
+        response = self.client.get(reverse('bible_plan'), {'dia': 2})
+        self.assertContains(response, 'ainda não está disponível')

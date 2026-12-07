@@ -629,3 +629,19 @@ a.person-chip:hover{background:#dbe6fb}
 .book-card .book-cover:not(.book-cover-placeholder):after{display:none}
 .book-card .book-cover:not(.book-cover-placeholder) small{background:rgba(7,20,47,.78)}
 @media(max-width:700px){.book-card .book-cover{height:320px}}
+
+/* Plano de leitura: texto do dia na própria página */
+.plan-jump{display:flex;flex-wrap:wrap;gap:8px;padding:16px 30px;border-bottom:1px solid var(--line)}
+.plan-jump a{padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-size:12px;font-weight:800}
+.plan-reading{border-top:1px solid var(--line)}
+.plan-reading:first-of-type{border-top:0}
+.plan-reading h3{margin:0;padding:26px 38px 0;color:var(--blue);font-size:22px}
+.plan-reading .verses{padding-top:14px}
+.verse-plain{grid-template-columns:25px 1fr}
+.plan-missing{margin:0;padding:18px 38px 26px;color:var(--muted)}
+.plan-missing a{color:var(--blue);font-weight:800}
+.plan-badge{display:inline-block;margin-left:8px;padding:4px 11px;border-radius:999px;background:#e3f5ea;color:#17703a;font-size:13px;vertical-align:middle}
+.plan-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:24px 30px;border-top:1px solid var(--line);background:#fafbfe}
+.plan-actions small{flex-basis:100%;color:#8995a8;font-size:10px}
+.plan-actions small a{color:var(--blue)}
+@media(max-width:650px){.plan-jump{padding:14px 18px}.plan-reading h3{padding:22px 16px 0}.plan-missing{padding-inline:16px}.plan-actions{padding:20px 18px}}
