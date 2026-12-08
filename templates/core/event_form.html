@@ -18,7 +18,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var q = function (attr) { return document.querySelector('[' + attr + ']'); };
   var title = $('id_title'), when = $('id_starts_at'), kind = $('id_kind'), place = $('id_location'), desc = $('id_description');
-  var COLORS = { 'Culto': '#2752b3', 'EBD': '#e67e22', 'Conferência': '#8b5e3c', 'PG': '#9b72cf' };
+  var COLORS = { 'Culto': '#2752b3', 'EBD': '#e67e22', 'Conferência': '#8b5e3c', 'PG': '#9b72cf', 'Ensaio Coral': '#1f8a70', 'Ensaio Orquestra': '#b8456b', 'Confraternização': '#c99a1a', 'Intercambio': '#0b86a8' };
   var formatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeStyle: 'short' });
   function update() {
     q('data-ep-title').textContent = (title.value || '').trim() || 'Título do evento';

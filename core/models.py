@@ -353,6 +353,10 @@ class Event(models.Model):
         SUNDAY_SCHOOL = 'EBD', 'EBD'
         CONFERENCE = 'Conferência', 'Conferência'
         SMALL_GROUP = 'PG', 'PG'
+        CHOIR_REHEARSAL = 'Ensaio Coral', 'Ensaio Coral'
+        ORCHESTRA_REHEARSAL = 'Ensaio Orquestra', 'Ensaio Orquestra'
+        FELLOWSHIP = 'Confraternização', 'Confraternização'
+        EXCHANGE = 'Intercambio', 'Intercambio'
 
     calendar_event = models.OneToOneField(
         'swingtime.Event',

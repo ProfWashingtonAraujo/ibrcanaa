@@ -49,6 +49,10 @@ EVENT_COLORS = {
     Event.Classification.SUNDAY_SCHOOL: '#e67e22',
     Event.Classification.CONFERENCE: '#8b5e3c',
     Event.Classification.SMALL_GROUP: '#9b72cf',
+    Event.Classification.CHOIR_REHEARSAL: '#1f8a70',
+    Event.Classification.ORCHESTRA_REHEARSAL: '#b8456b',
+    Event.Classification.FELLOWSHIP: '#c99a1a',
+    Event.Classification.EXCHANGE: '#0b86a8',
 }
 DEFAULT_EVENT_COLOR = '#68758d'
 YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ibrcanaa'
