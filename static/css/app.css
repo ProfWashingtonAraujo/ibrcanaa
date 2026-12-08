@@ -772,3 +772,9 @@ a.person-chip:hover{background:#dbe6fb}
 .pt-plan-community a{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .pt-done{color:#17703a}
 .attention-note{margin:0 0 16px;padding:12px 16px;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;background:#fdf6e3;color:#5c4510;font-size:14px;line-height:1.5}
+
+/* Agenda aberta: contraste das letras sobre o fundo claro (WCAG AA) */
+.public-calendar-section .eyebrow.gold { color: #7a5800 }
+.public-calendar-intro > p { color: #3c4a63 }
+.public-calendar-section .public-event-color-key span { color: #1d2b47; font-size: 13px; font-weight: 800 }
+.public-calendar-section .calendar-legend { color: #2f3d57 }
